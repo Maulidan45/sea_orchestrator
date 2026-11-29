@@ -23,6 +23,20 @@ log()  { echo "[install] $*"; }
 warn() { echo "[install] WARNING: $*" >&2; }
 ok()   { echo "[install] OK: $*"; }
 
+# --- 0. zstd (dibutuhkan installer Ollama untuk ekstraksi) -----------------
+# Tanpa zstd, installer Ollama gagal seketika ("requires zstd for extraction").
+# Terverifikasi 29 Nov 2026 di Colab: install pertama gagal 0,6 detik karena
+# ini; setelah apt-get install zstd, install kedua berhasil.
+if ! command -v zstd >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+        log "Installing zstd (required by the Ollama installer)..."
+        apt-get update -qq && apt-get install -y -qq zstd \
+            || warn "Could not install zstd; Ollama install may fail."
+    else
+        warn "zstd not found and no apt-get available; Ollama install may fail."
+    fi
+fi
+
 # --- 1. GPU check (warning only — CPU-limited mode still installs) --------
 if command -v nvidia-smi >/dev/null 2>&1; then
     log "GPU detected:"
