@@ -1,0 +1,30 @@
+# Muse AI Orchestrator — local development compose.
+# Usage: cp .env.example .env  (then edit), then: docker-compose up --build
+# The control plane defaults to SQLite when DATABASE_URL is empty, so no
+# database service is needed for local dev.
+services:
+  control-plane:
+    build: ./control-plane
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./storage:/app/storage
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "5173:80"
+    depends_on:
+      - control-plane
+    restart: unless-stopped
+
+# Optional (not enabled by default): if you outgrow SQLite, add a Postgres
+# service here, set DATABASE_URL in .env to its connection string, and add
+# a `depends_on` entry to control-plane. Redis is likewise optional — the
+# worker polling loop needs no queue broker.

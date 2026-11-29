@@ -1,0 +1,14 @@
+# Muse worker connector — runtime dependencies.
+# Install: pip install -r requirements.txt
+# NOTE: torch is NOT listed here on purpose. faster-whisper (optional, heavy)
+# brings its own torch/ctranslate2 when it is installed. On a CPU-only
+# machine transcription will be slow; the worker still runs without it —
+# transcribe tasks just fail with a clear "faster-whisper not installed"
+# error instead of crashing the worker.
+requests>=2.31
+psutil>=5.9  # optional at runtime, but recommended for heartbeat metrics
+
+# Optional / heavy: only needed for "transcribe" tasks.
+# Uncomment if this worker should do transcription:
+# faster-whisper>=1.0
+faster-whisper>=1.0

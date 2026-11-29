@@ -1,0 +1,11 @@
+# Railway service config for the control plane.
+# In Railway, create a service with Root Directory = "control-plane".
+# Railway reads this file from the service root directory.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 100
+restartPolicyType = "ON_FAILURE"

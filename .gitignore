@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+
+# Secrets & local config
+.env
+*.db
+*.sqlite
+*.sqlite3
+
+# App data
+storage/
+logs/
+*.log
+
+# Generated images (keep the folder, ignore its contents)
+storage/images/*
+!storage/images/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

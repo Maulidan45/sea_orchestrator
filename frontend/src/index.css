@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-gray-950 text-gray-100 antialiased;
+}
+
+.markdown-body pre {
+  @apply overflow-x-auto rounded-md bg-gray-900 p-3 text-sm;
+}
+.markdown-body code {
+  @apply rounded bg-gray-800 px-1 py-0.5 text-sm;
+}
+.markdown-body pre code {
+  @apply bg-transparent p-0;
+}
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+  @apply font-semibold mt-4 mb-2;
+}
+.markdown-body p { @apply my-2; }
+.markdown-body ul { @apply list-disc pl-5 my-2; }
+.markdown-body ol { @apply list-decimal pl-5 my-2; }
+.markdown-body a { @apply text-sky-400 underline; }
