@@ -293,8 +293,27 @@ def test_register_success_posts_token_auth():
         assert worker_mod.register(cfg) is True
     _, kwargs = mock_post.call_args
     assert kwargs["headers"]["Authorization"] == "Bearer test-token"
+    # Regresi 29 Nov 2026: server hanya membaca X-Worker-Token; tanpa header
+    # ini semua endpoint worker menolak 401 meski token benar.
+    assert kwargs["headers"]["X-Worker-Token"] == "test-token"
     assert kwargs["json"] == {"worker_id": "w-1"}
     assert mock_post.call_args[0][0].endswith("/api/workers/register")
+
+
+def test_register_payload_gpu_is_string(monkeypatch):
+    cfg = _cfg()
+    gpu = {"name": "Tesla T4", "memory_total_mb": 15360,
+           "memory_used_mb": 100, "utilization_percent": 5}
+    with mock.patch("worker.ollama_adapter.list_models", return_value=[]), \
+            mock.patch("worker.requests.get") as mock_get, \
+            mock.patch("worker.audio_adapter.WhisperModel", None), \
+            mock.patch("worker.get_gpu_info", return_value=gpu):
+        mock_get.return_value = FakeResponse(200, {"system": {}})
+        payload = worker_mod.build_register_payload(cfg)
+    # Regresi 29 Nov 2026: mengirim dict gpu mentah ditolak server 422
+    # (WorkerRegisterRequest mengharapkan gpu: str, vram_mb: int).
+    assert payload["gpu"] == "Tesla T4"
+    assert payload["vram_mb"] == 15360
 
 
 def test_register_failure_returns_false():
@@ -313,6 +332,25 @@ def test_heartbeat_success():
         mock_post.return_value = FakeResponse(200, {"ok": True})
         assert worker_mod.send_heartbeat(cfg) is True
     assert mock_post.call_args[0][0].endswith("/api/workers/w-1/heartbeat")
+
+
+def test_heartbeat_posts_flat_fields():
+    # Regresi 29 Nov 2026: payload lama {"worker_id", "metrics": {...}}
+    # diabaikan pydantic sebagai extra fields — metrik tidak pernah tersimpan.
+    cfg = _cfg()
+    metrics = {"cpu_percent": 10.0, "memory_percent": 20.0,
+               "gpu": {"memory_used_mb": 100, "utilization_percent": 5}}
+    with mock.patch("worker.requests.post") as mock_post, \
+            mock.patch("worker.get_system_metrics", return_value=metrics):
+        mock_post.return_value = FakeResponse(200, {"ok": True})
+        assert worker_mod.send_heartbeat(cfg) is True
+    _, kwargs = mock_post.call_args
+    body = kwargs["json"]
+    assert "metrics" not in body and "worker_id" not in body
+    assert body["cpu_percent"] == 10.0
+    assert body["ram_percent"] == 20.0
+    assert body["vram_used_mb"] == 100
+    assert body["gpu_util_percent"] == 5
 
 
 def test_poll_next_task_none_on_empty():

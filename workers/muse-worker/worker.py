@@ -65,7 +65,8 @@ def get_gpu_info() -> dict | None:
         return None
     try:
         out = subprocess.run(
-            ["nvidia-smi", "--query-gpu=name,memory.total,memory.used",
+            ["nvidia-smi", "--query-gpu=name,memory.total,memory.used,"
+             "utilization.gpu",
              "--format=csv,noheader,nounits"],
             capture_output=True, text=True, timeout=10, check=True,
         ).stdout.strip()
@@ -77,13 +78,19 @@ def get_gpu_info() -> dict | None:
     if len(parts) < 3:
         return None
     try:
-        return {
+        info: dict[str, Any] = {
             "name": parts[0],
             "memory_total_mb": int(parts[1]),
             "memory_used_mb": int(parts[2]),
         }
     except ValueError:
         return {"name": parts[0]}
+    if len(parts) >= 4:
+        try:
+            info["utilization_percent"] = int(parts[3])
+        except ValueError:
+            pass
+    return info
 
 
 def get_system_metrics() -> dict:
@@ -105,7 +112,14 @@ def get_system_metrics() -> dict:
 
 
 def _auth_headers(cfg: WorkerConfig) -> dict:
-    return {"Authorization": f"Bearer {cfg.worker_token}"}
+    # Server (control-plane/app/auth.py) membaca HANYA header X-Worker-Token.
+    # Authorization: Bearer tetap dikirim untuk kompatibilitas, tapi tanpa
+    # X-Worker-Token semua endpoint worker menolak 401 — bug yang ditemukan
+    # saat registrasi worker pertama (29 Nov 2026).
+    return {
+        "X-Worker-Token": cfg.worker_token,
+        "Authorization": f"Bearer {cfg.worker_token}",
+    }
 
 
 def detect_capabilities(cfg: WorkerConfig) -> dict:
@@ -136,16 +150,35 @@ def detect_capabilities(cfg: WorkerConfig) -> dict:
 
 def build_register_payload(cfg: WorkerConfig) -> dict:
     detected = detect_capabilities(cfg)
-    return {
+    gpu = get_gpu_info()
+    # Server (WorkerRegisterRequest) mengharapkan gpu berupa STRING nama GPU
+    # dan vram_mb integer. Mengirim dict mentah dari get_gpu_info() ditolak
+    # 422 — bug yang ditemukan saat registrasi worker pertama (29 Nov 2026).
+    payload: dict[str, Any] = {
         "worker_id": cfg.worker_id,
         "name": cfg.worker_name,
         "type": cfg.worker_type,
         "capabilities": detected["capabilities"],
         "models": detected["models"],
-        "gpu": get_gpu_info(),
+        "gpu": gpu["name"] if gpu else None,
+        "vram_mb": gpu.get("memory_total_mb") if gpu else None,
         "ollama_url": cfg.ollama_url,
         "comfyui_url": cfg.comfyui_url,
     }
+    # Info host best-effort (schema server mendukung ketiganya).
+    try:
+        import psutil
+
+        payload["cpu_cores"] = psutil.cpu_count(logical=True)
+        payload["ram_mb"] = int(psutil.virtual_memory().total // (1024 * 1024))
+    except Exception:
+        pass
+    try:
+        total, _used, _free = shutil.disk_usage("/")
+        payload["disk_gb"] = round(total / (1024 ** 3), 1)
+    except Exception:
+        pass
+    return payload
 
 
 def register(cfg: WorkerConfig) -> bool:
@@ -166,7 +199,25 @@ def register(cfg: WorkerConfig) -> bool:
 
 
 def send_heartbeat(cfg: WorkerConfig) -> bool:
-    payload = {"worker_id": cfg.worker_id, "metrics": get_system_metrics()}
+    # Payload HARUS datar mengikuti HeartbeatRequest server (status,
+    # gpu_util_percent, vram_used_mb, cpu_percent, ram_percent,
+    # disk_percent). Bentuk lama {"worker_id", "metrics": {...}} diabaikan
+    # pydantic sebagai extra fields sehingga metrik tidak pernah tersimpan.
+    metrics = get_system_metrics()
+    gpu = metrics.get("gpu") or {}
+    try:
+        _total, _used, _free = shutil.disk_usage("/")
+        disk_percent = round(_used / _total * 100, 1) if _total else None
+    except Exception:
+        disk_percent = None
+    payload = {
+        "status": "idle",
+        "cpu_percent": metrics.get("cpu_percent"),
+        "ram_percent": metrics.get("memory_percent"),
+        "disk_percent": disk_percent,
+        "vram_used_mb": gpu.get("memory_used_mb"),
+        "gpu_util_percent": gpu.get("utilization_percent"),
+    }
     try:
         resp = requests.post(
             cfg.heartbeat_url, json=payload, headers=_auth_headers(cfg), timeout=15,
