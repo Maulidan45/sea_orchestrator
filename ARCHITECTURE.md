@@ -71,10 +71,12 @@ FastAPI + SQLAlchemy 2.0. Struktur `app/`:
 | `services/queue.py` | Pemilihan task untuk worker |
 | `services/registry.py` | Status online/offline + agregasi stats |
 
-**Database.** Default SQLite (file, dev). Production di Railway memakai
-Postgres via `DATABASE_URL` (dialek `postgresql+psycopg2`). Migrasi MVP:
-`create_all` di startup; struktur model siap untuk Alembic bila diperlukan
-nanti (belum ada Alembic di MVP — lihat `control-plane/README.md`).
+**Database.** Default SQLite (file, dev). Production memakai TiDB Cloud
+(PostgreSQL-compatible) via `DATABASE_URL` (dialek `postgresql+psycopg2`,
+`sslmode=require` otomatis untuk host `*.tidbcloud.com` — lihat
+`control-plane/app/db.py`). Migrasi MVP: `create_all` di startup; struktur
+model siap untuk Alembic bila diperlukan nanti (belum ada Alembic di MVP —
+lihat `control-plane/README.md`).
 
 **Rate limiting.** Middleware in-memory: 120 request/menit per IP, respons
 429 bila lewat. Ini proteksi dasar, bukan pengganti WAF/rate-limit di edge.

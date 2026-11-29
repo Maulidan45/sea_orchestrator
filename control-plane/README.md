@@ -20,7 +20,7 @@ OpenAPI: http://localhost:8000/docs — Health: GET /api/health (tanpa auth).
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///<control-plane>/storage/orchestrator.db` | Postgres di Railway: `postgresql+psycopg2://...` |
+| `DATABASE_URL` | `sqlite:///<control-plane>/storage/orchestrator.db` | Production: TiDB Cloud (Postgres) — `postgresql+psycopg2://<user>:<password>@<host>:5432/<db>?sslmode=require` (`sslmode=require` otomatis untuk host `*.tidbcloud.com`) |
 | `ORCHESTRATOR_ADMIN_USER` | `admin` | Username admin |
 | `ORCHESTRATOR_ADMIN_PASSWORD` | `change-me` | Password admin |
 | `WORKER_TOKEN` | *(kosong)* | **Wajib di-set**; bila kosong semua endpoint worker menolak 503 |

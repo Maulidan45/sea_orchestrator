@@ -1,7 +1,7 @@
 # DEPLOY_RAILWAY.md — MUSE AI ORCHESTRATOR
 
-Panduan deploy frontend + control plane ke Railway, lengkap dengan Postgres,
-domain kustom, dan menghubungkan GPU worker.
+Panduan deploy frontend + control plane ke Railway, lengkap dengan database
+TiDB Cloud (Postgres), domain kustom, dan menghubungkan GPU worker.
 
 > **Status:** langkah-langkah di bawah ini ditulis berdasarkan konfigurasi
 > yang benar-benar ada di repo ini (`Dockerfile` + `railway.toml` per service).
@@ -39,20 +39,34 @@ domain kustom, dan menghubungkan GPU worker.
 > service, seperti yang sudah dibuat. Jangan membuat `railway.json` dengan
 > key `"services"` — Railway akan mengabaikannya.
 
-## 2. Tambah database Postgres
+## 2. Tambah database: TiDB Cloud (Postgres)
 
-1. Di proyek Railway: **New → Database → PostgreSQL**.
-2. Railway membuat variabel `DATABASE_URL` otomatis di service yang
-   **mereferensikannya**. Agar control plane memakainya:
-   - Buka service `control-plane` → **Variables** → **Add Reference** →
-     pilih service Postgres → `DATABASE_URL`.
-   - Atau salin nilai `DATABASE_URL` dari service Postgres ke Variables
-     control plane secara manual.
+Database produksi project ini adalah **TiDB Cloud Serverless
+(PostgreSQL-compatible)** — bukan plugin Postgres Railway.
+
+1. Di [TiDB Cloud console](https://tidbcloud.com) buka cluster Anda →
+   **Connect → PostgreSQL**, lalu salin: host
+   (`*.gateway01.*.prod.aws.pg.tidbcloud.com`), port `5432`, username,
+   password, dan nama database (default: `postgres`).
+2. Di Railway, buka service `control-plane` → **Variables** → tambah:
+   `DATABASE_URL=postgresql+psycopg2://<user>:<password>@<host>:5432/<db>?sslmode=require`
+   (ganti `<user>`, `<password>`, `<host>`, `<db>` dengan nilai dari TiDB
+   Cloud; URL-encode password bila mengandung karakter khusus seperti `@`,
+   `/`, atau `#`). **Jangan commit nilai ini ke repo.**
 3. Control plane membaca `DATABASE_URL` (dialek `postgresql+psycopg2`).
+   Untuk host `*.tidbcloud.com`, `sslmode=require` ditambahkan otomatis oleh
+   `control-plane/app/db.py` bila belum ada di URL (TiDB Cloud mewajibkan TLS).
    Bila variabel kosong, control plane memakai SQLite lokal (tidak persisten
    di Railway — jangan andalkan untuk produksi).
 4. Tabel dibuat otomatis saat startup (`create_all`). Tidak ada migrasi
    Alembic di MVP.
+5. Verifikasi: setelah deploy, `GET https://<control-plane>/api/health`
+   harus mengembalikan `{"status":"ok","db":"ok"}`.
+
+> **Alternatif:** bila lebih suka plugin PostgreSQL Railway, buat via
+> **New → Database → PostgreSQL** di proyek Railway, lalu reference
+> `DATABASE_URL`-nya ke service control plane seperti biasa. Tidak perlu
+> mengubah kode — cukup isi `DATABASE_URL`.
 
 ## 3. Environment variables
 
@@ -136,7 +150,8 @@ worker jalan, dashboard menampilkan worker `online` dan modelnya `available`.
   diaktifkan); atau **Deployments → Redeploy** di dashboard.
 - **Log:** tiap service → tab **Deployments → View Logs**.
 - **Restart:** service **Settings → Restart**.
-- **Biaya:** control plane + frontend + Postgres memakai resource Railway
-  sesuai paket Anda; GPU **tidak** berjalan di Railway (tetap di Colab).
-- **Backup DB:** Postgres Railway — aktifkan backup sesuai paket; SQLite
-  lokal tidak dipakai di produksi.
+- **Biaya:** control plane + frontend memakai resource Railway sesuai paket
+  Anda; database TiDB Cloud Serverless ditagih terpisah sesuai pemakaian;
+  GPU **tidak** berjalan di Railway (tetap di Colab).
+- **Backup DB:** TiDB Cloud — aktifkan backup/retensi di console TiDB Cloud
+  sesuai paket; SQLite lokal tidak dipakai di produksi.

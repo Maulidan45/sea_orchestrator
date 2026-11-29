@@ -10,7 +10,7 @@ Semua konfigurasi lewat environment variable. **Jangan pernah commit file
 | `ORCHESTRATOR_ADMIN_USER` | `admin` | Username login dashboard |
 | `ORCHESTRATOR_ADMIN_PASSWORD` | `change-me` | **WAJIB diganti di production** |
 | `WORKER_TOKEN` | *(kosong)* | Token rahasia worker (`X-Worker-Token`). Bila kosong, semua endpoint worker menolak **503**. Buat dengan mis. `openssl rand -hex 32` |
-| `DATABASE_URL` | *(kosong → SQLite)* | Production Railway: `postgresql+psycopg2://user:pass@host:port/db` (dari plugin Postgres; lihat `DEPLOY_RAILWAY.md`) |
+| `DATABASE_URL` | *(kosong → SQLite)* | Production: **TiDB Cloud (Postgres)** — `postgresql+psycopg2://<user>:<password>@<host>:5432/<db>?sslmode=require` (lihat "Database: TiDB Cloud" di bawah). `db.py` otomatis menambah `sslmode=require` untuk host `*.tidbcloud.com` bila belum ada di URL |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Daftar origin frontend, dipisah koma. Production: isi domain frontend Anda (mis. `https://panel.domainanda.com`) |
 | `PORT` | `8000` | Port listen (Railway mengisi otomatis) |
 | `S3_BUCKET` | *(kosong → local storage)* | Nama bucket S3-compatible untuk menyimpan gambar hasil |
@@ -22,6 +22,26 @@ Semua konfigurasi lewat environment variable. **Jangan pernah commit file
 Catatan storage: bila `S3_BUCKET` kosong, gambar disimpan lokal di
 `storage/images/` (di Railway, filesystem bersifat ephemeral — gambar bisa
 hilang saat redeploy/restart; untuk produksi gunakan S3-compatible storage).
+
+## Database: TiDB Cloud (Postgres)
+
+Database produksi yang dipakai project ini adalah **TiDB Cloud Serverless
+(PostgreSQL-compatible)**, bukan plugin Postgres Railway.
+
+- Ambil detail koneksi dari TiDB Cloud console → cluster Anda → **Connect →
+  PostgreSQL**: host (`*.gateway01.*.prod.aws.pg.tidbcloud.com`), port `5432`,
+  username, password, dan nama database (default: `postgres`).
+- Set `DATABASE_URL` di Railway (service `control-plane` → Variables):
+  `postgresql+psycopg2://<user>:<password>@<host>:5432/<db>?sslmode=require`
+  (URL-encode password bila mengandung karakter khusus seperti `@`, `/`, `#`).
+- TiDB Cloud mewajibkan TLS: `db.py` otomatis menambahkan `sslmode=require`
+  untuk host `*.tidbcloud.com`.
+- Tabel dibuat otomatis saat startup (`create_all`). Tidak ada migrasi
+  Alembic di MVP.
+- Verifikasi: `GET /api/health` harus mengembalikan `"db":"ok"`. Bila
+  `"db":"error"`, cek `DATABASE_URL` dan log control plane.
+- Alternatif: plugin PostgreSQL Railway (lihat `DEPLOY_RAILWAY.md` bagian 2)
+  tetap bisa dipakai — cukup isi `DATABASE_URL` dengan URL Postgres Railway.
 
 ## Frontend
 

@@ -115,7 +115,7 @@ muse-ai-orchestrator/
 - `ARCHITECTURE.md` — arsitektur, alur task, lifecycle worker.
 - `API.md` — referensi endpoint lengkap.
 - `CONFIGURATION.md` — semua environment variable.
-- `DEPLOY_RAILWAY.md` — deploy 2 service + Postgres + domain + HTTPS.
+- `DEPLOY_RAILWAY.md` — deploy 2 service + database TiDB Cloud (Postgres) + domain + HTTPS.
 - `WORKER_SETUP.md` — pasang GPU worker di Colab.
 - `TROUBLESHOOTING.md` — masalah umum dan cara memperbaikinya.
 - `control-plane/README.md`, `workers/muse-worker/README.md`,
