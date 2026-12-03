@@ -25,7 +25,7 @@ OpenAPI: http://localhost:8000/docs — Health: GET /api/health (tanpa auth).
 | `ORCHESTRATOR_ADMIN_PASSWORD` | `change-me` | Password admin |
 | `WORKER_TOKEN` | *(kosong)* | **Wajib di-set**; bila kosong semua endpoint worker menolak 503 |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Daftar origin dipisah koma |
-| `PORT` | `8000` | Port server (Railway meng-inject) |
+| `PORT` | `8000` | Port server |
 | `S3_BUCKET` | *(kosong)* | Bila di-set bersama kredensial AWS, artifact disimpan ke S3 |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `S3_REGION` | — | Kredensial S3 (jangan commit) |
 

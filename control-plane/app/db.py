@@ -8,7 +8,7 @@ Khusus TiDB Cloud (Postgres): host ``*.tidbcloud.com`` otomatis ditambah
 ``sslmode=require`` bila belum ada di URL, karena TiDB Cloud mewajibkan TLS.
 Contoh: ``postgresql+psycopg2://<user>:<password>@<host>:5432/postgres?sslmode=require``.
 Jangan pernah menulis password asli di file ini atau di repo — isi lewat
-environment variable (Railway: Variables service control-plane).
+environment variable di server.
 Folder ``storage/`` dibuat otomatis bila belum ada.
 """
 

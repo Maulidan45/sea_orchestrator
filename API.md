@@ -1,6 +1,6 @@
 # API.md — MUSE AI ORCHESTRATOR
 
-Base URL: control plane (mis. `http://localhost:8000` dev, atau URL Railway).
+Base URL: control plane (mis. `http://localhost:8000` dev, atau URL server production).
 OpenAPI interaktif: `GET /docs` (Swagger UI), `GET /openapi.json`.
 
 Semua respons error berbentuk JSON: `{ "detail": "<pesan>" }`.

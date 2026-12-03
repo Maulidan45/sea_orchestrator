@@ -10,7 +10,7 @@ sini.
 ┌──────────────┐   HTTPS + Bearer    ┌────────────────────┐
 │   Frontend   │ ──────────────────► │   Control Plane    │
 │ React SPA    │  VITE_API_URL       │   FastAPI          │
-│ (Railway)    │                     │   (Railway)        │
+│ (server)     │                     │   (server)         │
 └──────────────┘                     │  SQLite / Postgres │
                                      │  Local/S3 storage  │
                                      └───────▲────────────┘
@@ -152,7 +152,7 @@ Dashboard: GET /api/images/{task_id} (Bearer admin) → file PNG
 ```
 
 Penyimpanan gambar: `LocalStorage` → `storage/images/<uuid>.png` (dev);
-`S3Storage` bila `S3_BUCKET` + kredensial AWS di env (Railway volume
+`S3Storage` bila `S3_BUCKET` + kredensial AWS di env (volume server
 bersifat ephemeral, jadi untuk produksi disarankan S3-compatible storage).
 
 ## Model

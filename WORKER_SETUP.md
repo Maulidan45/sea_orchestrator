@@ -1,7 +1,7 @@
 # WORKER_SETUP.md — GPU Worker (Muse / Google Colab)
 
 Panduan memasang GPU worker di runtime Colab agar terhubung ke control plane
-di Railway. Worker menjalankan Ollama (Qwen3 8B, dst.) dan ComfyUI (SDXL)
+di server. Worker menjalankan Ollama (Qwen3 8B, dst.) dan ComfyUI (SDXL)
 **di runtime Colab**, lalu polling ke control plane lewat koneksi outbound.
 
 > **Yang TIDAK dilakukan di sini:** instalasi tidak dijalankan di VM Muse
@@ -11,7 +11,7 @@ di Railway. Worker menjalankan Ollama (Qwen3 8B, dst.) dan ComfyUI (SDXL)
 ## 0. Yang Anda butuhkan
 
 - Control plane sudah deploy dan bisa diakses publik, mis.
-  `https://orchestrator-api.up.railway.app` (lihat `DEPLOY_RAILWAY.md`).
+  `https://<control-plane-url>`.
 - Nilai `WORKER_TOKEN` yang sama dengan env control plane.
 - Akun Google + runtime Colab dengan GPU (T4) — pilih **Runtime → Change
   runtime type → T4 GPU** di Colab sebelum mulai.

@@ -7,15 +7,15 @@
   URL control plane berubah, **redeploy frontend** dengan nilai baru.
 - Buka langsung `https://<control-plane>/api/health` di browser — harus
   `{"status":"ok","db":"ok"}`. Bila tidak bisa dibuka, masalahnya di service
-  control plane (lihat log Railway), bukan di frontend.
+  control plane (lihat log server), bukan di frontend.
 - Bila health OK tapi frontend gagal: cek `CORS_ORIGINS` di control plane —
   harus berisi origin frontend persis (mis. `https://panel.domainanda.com`,
   tanpa trailing slash). Lihat error CORS di DevTools → Console.
 
 ### Login gagal (401) padahal password benar
 - Pastikan `ORCHESTRATOR_ADMIN_USER` / `ORCHESTRATOR_ADMIN_PASSWORD` di
-  Railway sama dengan yang Anda ketik. Nilai default repo adalah
-  `admin` / `change-me` — bila Anda mengubahnya di Railway, pakai nilai baru.
+  server sama dengan yang Anda ketik. Nilai default repo adalah
+  `admin` / `change-me` — bila Anda mengubahnya di server, pakai nilai baru.
 - Token kedaluwarsa 24 jam / batal bila server restart → login ulang.
 
 ### Gambar tidak tampil / error saat preview
@@ -28,10 +28,10 @@
 ## Control plane
 
 ### Service crash-loop / `db: "error"` di /api/health
-- Cek `DATABASE_URL`: bila memakai Postgres Railway, pastikan variabel
-  ter-reference dengan benar (lihat `DEPLOY_RAILWAY.md` langkah 2). Bila
+- Cek `DATABASE_URL`: bila memakai Postgres hosting, pastikan variabel
+  ter-reference dengan benar. Bila
   `DATABASE_URL` salah format, aplikasi gagal start.
-- Bila memakai SQLite di Railway: file DB ada di filesystem ephemeral dan
+- Bila memakai SQLite di server: file DB ada di filesystem ephemeral dan
   hilang saat redeploy — ini perilaku yang diketahui; pakai Postgres.
 
 ### Semua endpoint worker 503
@@ -45,7 +45,7 @@
 ### Log tidak muncul di halaman Logs
 - Hanya event penting yang ditulis ke tabel logs (registrasi, task
   dibuat/selesai/gagal, login gagal). Log HTTP mentah ada di log stdout
-  service (Railway → Deployments → View Logs).
+  service (dashboard host → Deployments → View Logs).
 
 ## Worker (Colab)
 
@@ -93,23 +93,6 @@
   runtime. Tanpa GPU, worker tetap bisa register (field GPU `null`) tapi
   model GPU tidak akan jalan dengan baik.
 
-## Railway
+## Hosting
 
-### Build frontend gagal
-- Pastikan Root Directory service = `frontend` dan `VITE_API_URL` diisi di
-  Variables **sebelum** deploy (build arg).
-- `npm ci` butuh `package-lock.json` — file itu ada di repo; jangan hapus.
-
-### Build control-plane gagal
-- Pastikan Root Directory service = `control-plane`. `pip install`
-  membutuhkan `requirements.txt` (ada di repo).
-
-### Domain kustom tidak aktif / HTTPS belum terbit
-- Cek record DNS (CNAME ke target Railway persis seperti di dashboard).
-  Propagasi bisa makan waktu; sertifikat terbit setelah DNS terverifikasi.
-  Buka domain dengan `https://` — HTTP biasa di-redirect Railway.
-
-### Service tidak bisa diakses padahal deploy sukses
-- Railway memakai `PORT` dari env secara otomatis — jangan hardcode port di
-  Variables. Frontend nginx mendengarkan `$PORT`; control plane uvicorn
-  memakai `$PORT`.
+> Integrasi Railway dihapus 3 Des 2026 atas perintah pemilik. Control plane tidak lagi di-deploy di mana pun; panduan deploy Railway di bagian ini sudah tidak berlaku.

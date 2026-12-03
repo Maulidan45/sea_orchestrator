@@ -6,10 +6,10 @@ dengan inference berjalan di GPU worker terpisah (mis. runtime Google Colab),
 bukan di server web.
 
 ```
-Domain Anda ──> Railway Frontend (React SPA)
+Domain Anda ──> Frontend (React SPA)
                      │  API calls (Bearer token)
                      ▼
-              Railway Control Plane (FastAPI + PostgreSQL)
+              Control Plane (FastAPI + PostgreSQL)
                      │  worker polling (outbound HTTPS, token)
                      ▼
               GPU Workers (Muse / Google Colab)
@@ -29,8 +29,8 @@ Domain Anda ──> Railway Frontend (React SPA)
 
 | Komponen | Teknologi | Lokasi | Deploy |
 |---|---|---|---|
-| Frontend | React 18 + TypeScript + Vite + Tailwind, dark mode | `frontend/` | Railway (service `frontend`) |
-| Control plane | FastAPI + SQLAlchemy 2.0 + SQLite/Postgres | `control-plane/` | Railway (service `control-plane`) |
+| Frontend | React 18 + TypeScript + Vite + Tailwind, dark mode | `frontend/` | server |
+| Control plane | FastAPI + SQLAlchemy 2.0 + SQLite/Postgres | `control-plane/` | server |
 | GPU worker | Python connector + Ollama + ComfyUI | `workers/muse-worker/` | Runtime Colab (via `scripts/` / `notebooks/`) |
 
 ## Fitur
@@ -72,11 +72,11 @@ API docs: http://localhost:8000/docs. Health: `GET /api/health`.
 
 ```
 muse-ai-orchestrator/
-├── README.md  DEPLOY_RAILWAY.md  WORKER_SETUP.md  ARCHITECTURE.md
+├── README.md  WORKER_SETUP.md  ARCHITECTURE.md
 ├── API.md  CONFIGURATION.md  TROUBLESHOOTING.md
 ├── .env.example  .gitignore  docker-compose.yml
-├── frontend/            # React + TS + Vite + Tailwind (Dockerfile, railway.toml)
-├── control-plane/       # FastAPI (app/, tests/, Dockerfile, railway.toml)
+├── frontend/            # React + TS + Vite + Tailwind (Dockerfile)
+├── control-plane/       # FastAPI (app/, tests/, Dockerfile)
 ├── workers/muse-worker/ # Python worker connector (adapters/, tests/)
 ├── workflows/comfyui/   # Workflow SDXL txt2img (sdxl_txt2img.json)
 ├── scripts/             # install_worker.sh, start_worker.sh, health_check.sh
@@ -94,7 +94,7 @@ muse-ai-orchestrator/
 | Smoke test API live (login → register → heartbeat → chat task → next-task → result → image generate → artifact upload → GET image) | ✅ semua lolos, termasuk 401 tanpa token pada `GET /api/images/{id}` |
 | `bash -n` scripts, JSON workflow/notebook | ✅ lolos |
 | Build image Docker | ❌ **tidak dapat diuji** — tidak ada Docker di VM ini |
-| Deploy Railway | ❌ **tidak dilakukan** — butuh akun/proyek Railway user; ikuti `DEPLOY_RAILWAY.md` |
+| Deploy | ❌ **dihapus 3 Des 2026** — integrasi Railway dihapus atas perintah pemilik; control plane tidak lagi di-deploy di mana pun |
 | Inference nyata (Ollama/ComfyUI/GPU) | ❌ **belum diuji** — VM ini tanpa GPU; jalankan worker di Colab via `WORKER_SETUP.md` |
 
 ## Keamanan — baca sebelum deploy
@@ -115,7 +115,6 @@ muse-ai-orchestrator/
 - `ARCHITECTURE.md` — arsitektur, alur task, lifecycle worker.
 - `API.md` — referensi endpoint lengkap.
 - `CONFIGURATION.md` — semua environment variable.
-- `DEPLOY_RAILWAY.md` — deploy 2 service + database TiDB Cloud (Postgres) + domain + HTTPS.
 - `WORKER_SETUP.md` — pasang GPU worker di Colab.
 - `TROUBLESHOOTING.md` — masalah umum dan cara memperbaikinya.
 - `control-plane/README.md`, `workers/muse-worker/README.md`,
